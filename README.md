@@ -6,7 +6,9 @@ The reader is frozen; this project trains a small task-specific head, **not Venn
 
 For the network/software diagnosis experiment, see [RCAEval](#9-rcaeval-component--fault-diagnosis).
 Its [config-driven workflow](#run-the-rca-workflow-from-config) covers local training,
-Jev, Azure GPT with Entra, and regenerating the final comparison.
+Jev, Azure GPT and Decision-1.1 with Entra, and regenerating the final comparison.
+The [latest five-way RCA report](runs/rcaeval/evaluation-azure/report.html)
+includes both Azure cohorts without rerunning the earlier baselines.
 The project directory is `decision-model-lab`; the Python package is `venn_lab`
 
 **Dataset download references**
@@ -706,6 +708,7 @@ Run commands from this project's root. Settings live in JSON, not long argument 
 | [configs/rcaeval.json](configs/rcaeval.json) | Pinned dataset, windows, split, default model settings |
 | [configs/rcaeval-run.json](configs/rcaeval-run.json) | Local paths/device, Jev budget, reporting, optional Azure ML modeling |
 | [configs/rcaeval-azure-gpt.json](configs/rcaeval-azure-gpt.json) | Your Azure endpoint/deployment, GPT settings/budget, combined report |
+| [configs/rcaeval-azure-decision.json](configs/rcaeval-azure-decision.json) | Native Azure Decision-1.1, separate 90-attempt budget, five-way report |
 
 Each workflow section maps to a stage (`prepare`, `fit`, `api`, `report`, `azure-job`).
 `plan` uses the `api` section without sending requests. Omitted options retain CLI defaults.
@@ -861,11 +864,78 @@ Then regenerate the comparison using the Azure workflow's report section:
 ```
 
 Open **`runs/rcaeval/evaluation-azure/report.html`**. Its `metrics.json` and
-`predictions.jsonl` pair the Azure GPT cohort with the existing full Jev and local results.
+`predictions.jsonl` pair the Azure GPT and Decision cohorts with the existing full Jev
+and local results. Both Azure workflow configs regenerate this same comparison report;
+the provider journals remain separate.
 There is **no need to rerun preparation, embeddings, training, or Jev**. Data/test-ID
 fingerprints are checked; a GPT run with multiple resolved model IDs is rejected.
 Endpoint/deployment changes need a new plan/output directory. Hosted results and timing
 are not bitwise reproducible; input plans, resolved versions and local artifacts are recorded.
+
+### Azure Decision-1.1: same Jev questions, separate cohort
+
+**Retained results, December 1, 2026:** deployment `Decision-1.1` resolved to
+`microsoft-decision-1.1`. It received the same 90 held-out incidents, numeric evidence,
+candidate order, fault definitions and two choice questions as Jev. Only the request's
+model name changed. No training, retrieval, raw-data download, or new GPT/Jev inference
+was needed. This matches the request contract, not the models' weights or hardware.
+
+| Method | Successful responses | Component correct | Fault correct | Both correct | Median / p95 response |
+|---|---:|---:|---:|---:|---:|
+| Trained Venn candidate head | 90/90 | 45 (50.0%) | 17 (18.9%) | 5 (5.6%) | 1,414.66 / 1,455.43 ms |
+| Numeric features + boosted trees | 90/90 | 68 (75.6%) | 52 (57.8%) | 43 (47.8%) | 4.45 / 6.97 ms |
+| Jev zero-shot (`jev-1.14.0`) | 90/90 | 71 (78.9%) | 30 (33.3%) | 26 (28.9%) | 296.74 / 402.94 ms |
+| Azure GPT (`gpt-5.6-sol`) | 89/90 | 78 (86.7%) | 46 (51.1%) | 45 (50.0%) | 7,836.09 / 24,865.00 ms |
+| Azure Decision-1.1 (`microsoft-decision-1.1`) | 89/90 | 69 (76.7%) | 28 (31.1%) | 23 (25.6%) | 1,019.75 / 2,313.23 ms |
+
+[Five-way comparison HTML](runs/rcaeval/evaluation-azure/report.html) /
+[metrics and provenance](runs/rcaeval/evaluation-azure/metrics.json) /
+[Decision execution accounting](runs/rcaeval/azure-decision/execution.json).
+All scores use the full 90-incident denominator. Decision used **90 attempts**:
+89 succeeded and one ended with `RemoteDisconnected`. The disconnected request was
+preserved, counted incorrect, and never replayed; its provider-side outcome and any
+unreported usage are unknown. The earlier Azure GPT cohort separately has one failed
+request. Neither cohort is failure-free, and their results are not merged.
+
+Decision's joint accuracy was 23/90 (25.6%), with an incident-bootstrap 95% interval
+of 16.7%-34.4%. Jev had three more observed joint hits; this small difference alone
+does not establish a reliable accuracy advantage. Median/p95 latency uses the 89
+successful Decision responses and includes network, provider processing and per-request
+Entra token acquisition, but excludes startup and any client pacing. These are observed
+deployment timings, not matched-hardware model benchmarks. Reported Decision usage was
+**2,745,763 input and 178 output tokens**; token counts are provider-specific, and USD
+spend is not measured. The other four methods' retained predictions and timings are unchanged.
+
+The native route is **`/providers/microsoft/v1/systemone`**, not GPT's Responses API.
+`api.azure_endpoint` accepts the resource URL or its `/openai/v1` base; the adapter
+validates the host and derives the native route. Authentication uses the existing Entra
+login with scope **`https://cognitiveservices.azure.com/.default`**. No API key is read,
+tokens are not persisted, and redirects are refused. GPT-specific reasoning and output-token
+options are rejected for Decision rather than silently ignored.
+
+Regenerate the retained five-way report without model calls:
+
+```bash
+.venv/bin/venn-lab rca-run report --config configs/rcaeval-azure-decision.json
+```
+
+For a **new paid Decision cohort**, copy the config and choose fresh `api.output`,
+`report.decision_api` and `report.output` paths. Keep the existing `report.api`,
+`report.gpt_api` and `report.modeling` inputs to reuse the other methods. Then run:
+
+```bash
+AZURE_TOKEN_CREDENTIALS=AzureCliCredential .venv/bin/venn-lab rca-run plan \
+  --config configs/my-decision-run.json
+AZURE_TOKEN_CREDENTIALS=AzureCliCredential .venv/bin/venn-lab rca-run api \
+  --config configs/my-decision-run.json --execute --allow-public-api
+.venv/bin/venn-lab rca-run report --config configs/my-decision-run.json
+```
+
+The 90-attempt cap is cumulative for that Decision run directory, not per invocation.
+The separate prepared data, plan fingerprints, request/resolved model names, journals,
+usage, confidence interval, completion/error counts and p50/p95 are retained in Git-allowlisted
+public benchmark paths. Private files and credentials remain excluded.
+See [Microsoft's Decision-1.1 API documentation](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision).
 
 ### Resume and troubleshoot
 
