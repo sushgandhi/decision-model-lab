@@ -2,6 +2,9 @@
 
 A standalone, local-first training pipeline for [Venn](https://markrussinovich.github.io/venn-vdm/).
 
+For a presenter-ready 30-45 minute walkthrough, including Venn's exact training
+data and tensor shapes, see [writeup.md](writeup.md).
+
 The reader is frozen; this project trains a small task-specific head, **not Venn's original generic model**.
 
 For the network/software diagnosis experiment, see [RCAEval](#9-rcaeval-component--fault-diagnosis).
@@ -864,9 +867,10 @@ Then regenerate the comparison using the Azure workflow's report section:
 ```
 
 Open **`runs/rcaeval/evaluation-azure/report.html`**. Its `metrics.json` and
-`predictions.jsonl` pair the Azure GPT and Decision cohorts with the existing full Jev
-and local results. Both Azure workflow configs regenerate this same comparison report;
-the provider journals remain separate.
+`predictions.jsonl` pair the selected Azure cohorts with the existing full Jev
+and local results. Use `configs/rcaeval-azure-decision.json` for the five-way report:
+the GPT-only config omits `decision_api` and produces four methods at the same output
+path. The provider journals remain separate.
 There is **no need to rerun preparation, embeddings, training, or Jev**. Data/test-ID
 fingerprints are checked; a GPT run with multiple resolved model IDs is rejected.
 Endpoint/deployment changes need a new plan/output directory. Hosted results and timing
