@@ -1,0 +1,43 @@
+{
+  "planned": 90,
+  "attempted_including_uncertain": 90,
+  "successful": 89,
+  "failed_or_uncertain": 1,
+  "failed_or_uncertain_attempts": 1,
+  "max_requests_total": 90,
+  "min_openai_interval_seconds": 10.0,
+  "errors": [
+    {
+      "provider": "decision",
+      "error": "RemoteDisconnected"
+    }
+  ],
+  "providers": {
+    "gpt": {
+      "attempted": 0,
+      "resolved_models": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "jev": {
+      "attempted": 0,
+      "resolved_models": [],
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "decision": {
+      "attempted": 90,
+      "resolved_models": [
+        "microsoft-decision-1.1"
+      ],
+      "usage": {
+        "input_tokens": 2745763,
+        "output_tokens": 178
+      }
+    }
+  }
+}

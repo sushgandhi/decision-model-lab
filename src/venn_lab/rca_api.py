@@ -14,6 +14,7 @@ from .storage import fingerprint, read_json, read_jsonl, write_json, write_jsonl
 
 OPENAI_ENDPOINT = "https://api.openai.com/v1/responses"
 AZURE_SCOPE = "https://ai.azure.com/.default"
+DECISION_SCOPE = "https://cognitiveservices.azure.com/.default"
 
 
 def azure_response_endpoint(value):
@@ -37,6 +38,11 @@ def azure_response_endpoint(value):
     return f"https://{parts.hostname}/openai/v1/responses"
 
 
+def azure_decision_endpoint(value):
+    root = azure_response_endpoint(value).removesuffix("/openai/v1/responses")
+    return f"{root}/providers/microsoft/v1/systemone"
+
+
 def entra_credential():
     try:
         from azure.identity import DefaultAzureCredential
@@ -45,9 +51,9 @@ def entra_credential():
     return DefaultAzureCredential()
 
 
-def entra_token(credential):
+def entra_token(credential, scope=AZURE_SCOPE):
     try:
-        return credential.get_token(AZURE_SCOPE).token
+        return credential.get_token(scope).token
     except Exception:
         raise ValueError(
             "Entra authentication failed; run az login or configure a managed identity"
@@ -134,12 +140,23 @@ def plan(
     *,
     azure_endpoint=None,
     gpt_model=None,
+    decision_model=None,
     reasoning_effort=None,
     max_output_tokens=None,
 ):
     manifest, cases, _ = load_prepared(data)
     backend = None
-    if azure_endpoint:
+    if decision_model:
+        if not azure_endpoint or any(
+            value is not None for value in (gpt_model, reasoning_effort, max_output_tokens)
+        ):
+            raise ValueError("Decision needs an Azure endpoint and no GPT-specific options")
+        backend = {
+            "type": "azure_entra",
+            "endpoint": azure_decision_endpoint(azure_endpoint),
+            "scope": DECISION_SCOPE,
+        }
+    elif azure_endpoint:
         if not gpt_model:
             raise ValueError("Azure needs --gpt-model with your deployment name")
         backend = {"type": "azure_entra", "endpoint": azure_response_endpoint(azure_endpoint)}
@@ -158,8 +175,11 @@ def plan(
     test = sorted((c for c in cases if c["split"] == "test"), key=lambda c: c["id"])
     requests = []
     for case in test:
-        for provider, body in requests_for(case, request_manifest).items():
-            if backend and provider != "gpt":
+        bodies = requests_for(case, request_manifest)
+        if decision_model:
+            bodies = {"decision": {**bodies["jev"], "model": decision_model}}
+        for provider, body in bodies.items():
+            if backend and not decision_model and provider != "gpt":
                 continue
             if provider == "gpt" and config["reasoning_effort"] == "omit":
                 body.pop("reasoning")
@@ -185,7 +205,7 @@ def plan(
         "information_access": "Zero-shot, identical numeric evidence; no retrieval or telemetry tools.",
     }
     if backend:
-        metadata["gpt_backend"] = backend
+        metadata["decision_backend" if decision_model else "gpt_backend"] = backend
     output = Path(output)
     if output.exists():
         if read_json(output / "plan.json") != metadata:
@@ -198,7 +218,7 @@ def plan(
 
 
 def validate(response, item):
-    if item["provider"] == "jev":
+    if item["provider"] in ("jev", "decision"):
         results = {
             name: validate_answer(
                 {**response, "answers": {"category": response["answers"][name]}},
@@ -263,7 +283,7 @@ def _execute(
         or max_requests < 1
         or not 0 <= min_openai_interval <= 600
         or not providers
-        or not set(providers) <= {"gpt", "jev"}
+        or not set(providers) <= {"gpt", "jev", "decision"}
         or metadata.get("privacy") != "public"
         or metadata.get("source")
         != {"kind": "pinned_rcaeval", "repository": REPOSITORY, "revision": REVISION}
@@ -274,13 +294,26 @@ def _execute(
     requests = list(read_jsonl(output / "requests.jsonl"))
     if fingerprint(requests) != metadata["request_fingerprint"]:
         raise ValueError("API request plan changed")
-    backend = metadata.get("gpt_backend")
-    if backend:
+    backends = {name: metadata.get(f"{name}_backend") for name in ("gpt", "decision")}
+    for provider, backend in backends.items():
+        if not backend:
+            continue
         endpoint = backend.get("endpoint", "")
-        base = endpoint.removesuffix("/responses")
-        if backend.get("type") != "azure_entra" or azure_response_endpoint(base) != endpoint:
+        if provider == "decision":
+            base = endpoint.removesuffix("/providers/microsoft/v1/systemone")
+            valid = (
+                azure_decision_endpoint(base) == endpoint and backend.get("scope") == DECISION_SCOPE
+            )
+        else:
+            valid = azure_response_endpoint(endpoint.removesuffix("/responses")) == endpoint
+        if backend.get("type") != "azure_entra" or not valid:
             raise ValueError("Invalid Azure backend")
     for item in requests:
+        backend = backends.get(item["provider"])
+        if item["provider"] not in ("gpt", "jev", "decision") or (
+            item["provider"] == "decision" and not backend
+        ):
+            raise ValueError("Invalid provider or missing Decision Azure backend")
         identity = [item["id"], item["provider"], item["request"]]
         if backend:
             identity.append(backend)
@@ -312,10 +345,14 @@ def _execute(
     keys = {}
     credential = None
     if not transport and len(previous) < max_requests:
-        if "gpt" in providers:
+        for provider in ("gpt", "decision"):
+            if provider not in providers:
+                continue
+            backend = backends[provider]
             if backend:
-                credential = stack.enter_context(entra_credential())
-                entra_token(credential)
+                if credential is None:
+                    credential = stack.enter_context(entra_credential())
+                entra_token(credential, DECISION_SCOPE if provider == "decision" else AZURE_SCOPE)
             else:
                 keys["gpt"] = (
                     load_api_key(openai_key_file)
@@ -344,13 +381,17 @@ def _execute(
                 response = transport(item["provider"], item["request"])
             else:
                 is_gpt = item["provider"] == "gpt"
+                backend = backends.get(item["provider"])
                 endpoint = (
-                    backend["endpoint"]
-                    if backend and is_gpt
-                    else (OPENAI_ENDPOINT if is_gpt else ENDPOINT)
+                    backend["endpoint"] if backend else (OPENAI_ENDPOINT if is_gpt else ENDPOINT)
                 )
                 bearer = (
-                    entra_token(credential) if credential and is_gpt else keys[item["provider"]]
+                    entra_token(
+                        credential,
+                        DECISION_SCOPE if item["provider"] == "decision" else AZURE_SCOPE,
+                    )
+                    if backend
+                    else keys[item["provider"]]
                 )
                 response = post_json(endpoint, item["request"], bearer)
             event.update(validate(response, item), status="ok")
@@ -404,7 +445,11 @@ def _execute(
                     for k in ("input_tokens", "output_tokens")
                 },
             }
-            for provider in ("gpt", "jev")
+            for provider in (
+                "gpt",
+                "jev",
+                *(("decision",) if any(r["provider"] == "decision" for r in requests) else ()),
+            )
         },
     }
     write_json(output / "execution.json", summary)

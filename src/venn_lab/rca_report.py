@@ -12,6 +12,7 @@ NAMES = {
     "trees": "Numeric features + boosted trees",
     "gpt": "GPT zero-shot",
     "jev": "Jev zero-shot",
+    "decision": "Azure Decision-1.1 zero-shot",
 }
 
 
@@ -60,7 +61,7 @@ def score(test, gold, predictions):
     }
 
 
-def evaluate(data, modeling, api, output, *, gpt_api=None):
+def evaluate(data, modeling, api, output, *, gpt_api=None, decision_api=None):
     manifest, cases, gold = load_prepared(data)
     test = [c for c in cases if c["split"] == "test"]
     modeling, output = Path(modeling), Path(output)
@@ -75,6 +76,8 @@ def evaluate(data, modeling, api, output, *, gpt_api=None):
             methods[name][row["id"]] = prediction
     execution = {"providers": {}, "runs": {}}
     sources = {"gpt": gpt_api or api, "jev": api}
+    if decision_api is not None:
+        sources["decision"] = decision_api
     for provider, source in sources.items():
         if source is None:
             continue
@@ -95,14 +98,14 @@ def evaluate(data, modeling, api, output, *, gpt_api=None):
                 raise ValueError("Journal contains results from another plan")
         selected = {e["id"]: e for e in events.values() if e["provider"] == provider}
         resolved = sorted({e["resolved_model"] for e in selected.values() if e["status"] == "ok"})
-        if provider == "gpt" and len(resolved) > 1:
-            raise ValueError("GPT run mixes resolved models; use one model cohort")
+        if provider in ("gpt", "decision") and len(resolved) > 1:
+            raise ValueError(f"{provider.upper()} run mixes resolved models; use one model cohort")
         methods[provider] = selected
         provider_events = [e for e in events.values() if e["provider"] == provider]
         execution["providers"][provider] = {
             "resolved_models": resolved,
             "directory": str(source),
-            "backend": plan.get("gpt_backend") if provider == "gpt" else None,
+            "backend": plan.get(f"{provider}_backend"),
             "attempted_including_uncertain": len(provider_events),
             "successful": sum(e["status"] == "ok" for e in provider_events),
             "usage": {
@@ -153,6 +156,7 @@ def evaluate(data, modeling, api, output, *, gpt_api=None):
         )
         body += (
             f"<tr><td>{html.escape(display_name)}</td><td>{m['successful']}/{m['n']}</td>"
+            f"<td>{m['failed_or_uncertain']}</td><td>{m['missing']}</td>"
             f"{accuracies}<td>{p50}</td><td>{p95}</td></tr>"
         )
     usage_rows = "".join(
@@ -169,7 +173,8 @@ table{{border-collapse:collapse}}td,th{{padding:12px;border-bottom:1px solid #99
 </style><h1>RCAEval: component + fault diagnosis</h1>
 <p>Same {len(test)} held-out incidents. Training/calibration: Online Boutique and Sock Shop;
 test: {html.escape(manifest["config"]["test_system"])}. No tools or retrieved demonstrations.</p>
-<table><tr><th>Method</th><th>Completed</th><th>Component</th><th>Fault family</th>
+<table><tr><th>Method</th><th>Completed</th><th>Failed / uncertain</th><th>Unattempted</th>
+<th>Component</th><th>Fault family</th>
 <th>Both correct</th><th>Median ms</th><th>p95 ms</th></tr>{body}</table>
 <p>{html.escape(report["scoring"])}</p>
 <h2>Usage and cost accounting</h2>
@@ -191,7 +196,8 @@ not_root rejects a candidate, not the complete incident.</li>
 <li>Delay and packet loss can be observationally ambiguous in these summaries.</li>
 <li>Local latency begins at prepared evidence, excludes startup and telemetry preparation;
 Venn includes fresh embedding of every candidate. API latency includes network/provider processing,
-but excludes client rate-limit pacing waits.</li>
+but excludes client rate-limit pacing waits. Azure request wall time also includes
+per-request Entra token acquisition overhead.</li>
 <li>No remediation, recovery or online detection is tested. Public-data pretraining exposure is unknown.</li>
 <li>Tree class balancing and Venn regularization/temperature differ; this is a pipeline comparison.</li></ul>
 <p>Prepared data fingerprint: <code>{fingerprint(manifest)}</code></p></html>"""

@@ -5,12 +5,13 @@ table{border-collapse:collapse}td,th{padding:12px;border-bottom:1px solid #999;t
 </style><h1>RCAEval: component + fault diagnosis</h1>
 <p>Same 90 held-out incidents. Training/calibration: Online Boutique and Sock Shop;
 test: tt. No tools or retrieved demonstrations.</p>
-<table><tr><th>Method</th><th>Completed</th><th>Component</th><th>Fault family</th>
-<th>Both correct</th><th>Median ms</th><th>p95 ms</th></tr><tr><td>Trained Venn candidate head</td><td>90/90</td><td>50.0%</td><td>18.9%</td><td>5.6%</td><td>1414.66</td><td>1455.43</td></tr><tr><td>Numeric features + boosted trees</td><td>90/90</td><td>75.6%</td><td>57.8%</td><td>47.8%</td><td>4.45</td><td>6.97</td></tr><tr><td>GPT zero-shot (gpt-5.6-sol)</td><td>89/90</td><td>86.7%</td><td>51.1%</td><td>50.0%</td><td>7836.09</td><td>24865.00</td></tr><tr><td>Jev zero-shot (jev-1.14.0)</td><td>90/90</td><td>78.9%</td><td>33.3%</td><td>28.9%</td><td>296.74</td><td>402.94</td></tr></table>
+<table><tr><th>Method</th><th>Completed</th><th>Failed / uncertain</th><th>Unattempted</th>
+<th>Component</th><th>Fault family</th>
+<th>Both correct</th><th>Median ms</th><th>p95 ms</th></tr><tr><td>Trained Venn candidate head</td><td>90/90</td><td>0</td><td>0</td><td>50.0%</td><td>18.9%</td><td>5.6%</td><td>1414.66</td><td>1455.43</td></tr><tr><td>Numeric features + boosted trees</td><td>90/90</td><td>0</td><td>0</td><td>75.6%</td><td>57.8%</td><td>47.8%</td><td>4.45</td><td>6.97</td></tr><tr><td>GPT zero-shot (gpt-5.6-sol)</td><td>89/90</td><td>1</td><td>0</td><td>86.7%</td><td>51.1%</td><td>50.0%</td><td>7836.09</td><td>24865.00</td></tr><tr><td>Jev zero-shot (jev-1.14.0)</td><td>90/90</td><td>0</td><td>0</td><td>78.9%</td><td>33.3%</td><td>28.9%</td><td>296.74</td><td>402.94</td></tr><tr><td>Azure Decision-1.1 zero-shot (microsoft-decision-1.1)</td><td>89/90</td><td>1</td><td>0</td><td>76.7%</td><td>31.1%</td><td>25.6%</td><td>1019.75</td><td>2313.23</td></tr></table>
 <p>All test incidents; failed/uncertain predictions count as wrong. Incomplete runs are pending, not ranked; their JSON accuracy values are full-denominator lower bounds, not completed benchmark results. Timings cover successful calls only.</p>
 <h2>Usage and cost accounting</h2>
 <table><tr><th>Selected hosted run</th><th>Attempts</th><th>Successful calls</th>
-<th>Input tokens</th><th>Output tokens</th><th>USD consumed</th></tr><tr><td>GPT zero-shot</td><td>90</td><td>89</td><td>1,394,090</td><td>45,430</td><td>not measured</td></tr><tr><td>Jev zero-shot</td><td>90</td><td>90</td><td>2,141,486</td><td>68,090</td><td>not measured</td></tr></table>
+<th>Input tokens</th><th>Output tokens</th><th>USD consumed</th></tr><tr><td>GPT zero-shot</td><td>90</td><td>89</td><td>1,394,090</td><td>45,430</td><td>not measured</td></tr><tr><td>Jev zero-shot</td><td>90</td><td>90</td><td>2,141,486</td><td>68,090</td><td>not measured</td></tr><tr><td>Azure Decision-1.1 zero-shot</td><td>90</td><td>89</td><td>2,745,763</td><td>178</td><td>not measured</td></tr></table>
 <p>Recorded attempts and provider-reported tokens, not a billing invoice. No verified dollar cost is available. Usage can be missing for failed/interrupted calls. Local compute is not costed.</p>
 <p>These counts cover only the selected run for each provider, not discarded pilots,
 earlier experiments or other account activity. Account-credit observations and historical
@@ -27,7 +28,8 @@ not_root rejects a candidate, not the complete incident.</li>
 <li>Delay and packet loss can be observationally ambiguous in these summaries.</li>
 <li>Local latency begins at prepared evidence, excludes startup and telemetry preparation;
 Venn includes fresh embedding of every candidate. API latency includes network/provider processing,
-but excludes client rate-limit pacing waits.</li>
+but excludes client rate-limit pacing waits. Azure request wall time also includes
+per-request Entra token acquisition overhead.</li>
 <li>No remediation, recovery or online detection is tested. Public-data pretraining exposure is unknown.</li>
 <li>Tree class balancing and Venn regularization/temperature differ; this is a pipeline comparison.</li></ul>
 <p>Prepared data fingerprint: <code>5f8c41a2cefcc3b0564f627f67cf1cabf111da28cf1dc08a3723205b46549484</code></p></html>

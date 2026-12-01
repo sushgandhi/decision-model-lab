@@ -73,6 +73,12 @@ private/
 !/runs/rcaeval/azure-gpt/requests.jsonl
 !/runs/rcaeval/azure-gpt/results.jsonl
 !/runs/rcaeval/azure-gpt/execution.json
+!/runs/rcaeval/azure-decision/
+/runs/rcaeval/azure-decision/*
+!/runs/rcaeval/azure-decision/plan.json
+!/runs/rcaeval/azure-decision/requests.jsonl
+!/runs/rcaeval/azure-decision/results.jsonl
+!/runs/rcaeval/azure-decision/execution.json
 !/runs/rcaeval/evaluation/
 /runs/rcaeval/evaluation/*
 !/runs/rcaeval/evaluation/report.html

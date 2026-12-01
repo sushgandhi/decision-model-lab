@@ -1,0 +1,19 @@
+{
+  "api": {
+    "data": "data/rcaeval-re2",
+    "output": "runs/rcaeval/azure-decision",
+    "providers": "decision",
+    "azure_endpoint": "https://YOUR-RESOURCE.openai.azure.com",
+    "decision_model": "Decision-1.1",
+    "max_requests": 90,
+    "retry_rate_limits": false
+  },
+  "report": {
+    "data": "data/rcaeval-re2",
+    "modeling": "runs/rcaeval/models",
+    "api": "runs/rcaeval/api",
+    "gpt_api": "runs/rcaeval/azure-gpt",
+    "decision_api": "runs/rcaeval/azure-decision",
+    "output": "runs/rcaeval/evaluation-azure"
+  }
+}

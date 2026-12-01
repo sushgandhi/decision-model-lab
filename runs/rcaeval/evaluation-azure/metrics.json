@@ -168,6 +168,23 @@
           "input_tokens": 2141486,
           "output_tokens": 68090
         }
+      },
+      "decision": {
+        "resolved_models": [
+          "microsoft-decision-1.1"
+        ],
+        "directory": "runs/rcaeval/azure-decision",
+        "backend": {
+          "type": "azure_entra",
+          "endpoint": "https://sugandhi-1834-resource.openai.azure.com/providers/microsoft/v1/systemone",
+          "scope": "https://cognitiveservices.azure.com/.default"
+        },
+        "attempted_including_uncertain": 90,
+        "successful": 89,
+        "usage": {
+          "input_tokens": 2745763,
+          "output_tokens": 178
+        }
       }
     },
     "runs": {
@@ -239,6 +256,49 @@
             "usage": {
               "input_tokens": 2141486,
               "output_tokens": 68090
+            }
+          }
+        }
+      },
+      "runs/rcaeval/azure-decision": {
+        "planned": 90,
+        "attempted_including_uncertain": 90,
+        "successful": 89,
+        "failed_or_uncertain": 1,
+        "failed_or_uncertain_attempts": 1,
+        "max_requests_total": 90,
+        "min_openai_interval_seconds": 10.0,
+        "errors": [
+          {
+            "provider": "decision",
+            "error": "RemoteDisconnected"
+          }
+        ],
+        "providers": {
+          "gpt": {
+            "attempted": 0,
+            "resolved_models": [],
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0
+            }
+          },
+          "jev": {
+            "attempted": 0,
+            "resolved_models": [],
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0
+            }
+          },
+          "decision": {
+            "attempted": 90,
+            "resolved_models": [
+              "microsoft-decision-1.1"
+            ],
+            "usage": {
+              "input_tokens": 2745763,
+              "output_tokens": 178
             }
           }
         }
@@ -601,6 +661,118 @@
       ],
       "latency_ms_p50": 296.73847850062884,
       "latency_ms_p95": 402.942584648008,
+      "test_ids": [
+        "0110e33a80c41422e452",
+        "047c491d4cb98ed055b9",
+        "04f13645de496f124377",
+        "06b426961efdac07db3a",
+        "0a2cd0d0b8a17e38c2f9",
+        "0a7942ccfb174e5e525c",
+        "0b6bbb71b20637c0bba6",
+        "0c969289b49e44539b0d",
+        "135b414edf061c15e391",
+        "15789ea6abc48abc000c",
+        "16556b9a641f2a7e9ef6",
+        "17060e3d5894835fc3f0",
+        "186c0523b2f2edf22754",
+        "19647a9eea6e2345b692",
+        "19f8526b69d30cd7b218",
+        "1b8a3ed94cf2ca528972",
+        "1d36d77ec733b5b6273b",
+        "2738c23609dd12142a85",
+        "28263ec974ccc608c9bd",
+        "29d714d0e87b9d992aa5",
+        "29ed450a3a8c2281aa81",
+        "351a765e7bc80906a934",
+        "35676a943a33fa0da716",
+        "36545422c2a72f0f4ed6",
+        "39248a38ad6a28670975",
+        "3e599a960464555e84f2",
+        "4614b017a381ac20931d",
+        "46f3962e577156c0a7dd",
+        "47c444ec8a3fe2bde56c",
+        "4d3aeb466983a3e932d8",
+        "4f60a3145659bf44519e",
+        "4fd49495677037a3eb8b",
+        "50ee7480ab60807ac9f0",
+        "5541917a8eada5dcd169",
+        "5690bf942c9488fd4064",
+        "5b2789bd163ed3ee447a",
+        "5e2b8fed14f930b21512",
+        "5fac38242043facbc176",
+        "5fef5af6977a70b4ca91",
+        "63e3127b565bc01dc0a4",
+        "68bef131e8cd7aded66a",
+        "6a1cb11a6623da622340",
+        "71167f3514a0cb0d2d50",
+        "72ba2de5f1c61f035858",
+        "72f37b36eb99bd7bf99c",
+        "75eda76fe3f468257fa0",
+        "787a9428d7040f793948",
+        "7b075abae04561455990",
+        "7ed8a3bd5c6b4e6c7917",
+        "7f5462df54bf30517656",
+        "843d12244a6aaf5b9346",
+        "86294c4870c2a78c6986",
+        "8837c0937903fafa58b8",
+        "91e0b5ff731236462363",
+        "91e9e35dfdd0852e334d",
+        "945baca7ca166b070cf7",
+        "96d7ed11286a9e51f271",
+        "9725a0c23c4f425c9a5e",
+        "9f9708808be68e2a9746",
+        "a1a4bdb309d8455933ee",
+        "aa946f92bfc77d177c07",
+        "aaab8c27325c97ed8007",
+        "ab8721f19d6c29fcec9f",
+        "b12cd3a1ca2a317373b2",
+        "b262651737d2c594437b",
+        "bfb8658d54b5a5709ec8",
+        "bfd3ab2326151185c283",
+        "c37055f5d138c3c82d13",
+        "c6c7bc85c52edc01fb7f",
+        "cb1605e3c0c8eae94e7a",
+        "d0a0ead56f325f4642ab",
+        "d6f68d5e3b54769ef7f9",
+        "daae619f05f995debfe2",
+        "dc70c8ac2091e54feed1",
+        "de62504cb5fcdf1e9e83",
+        "e0f151827123b4296319",
+        "e412c234535881691714",
+        "e49dcc1ec57d2e8ce056",
+        "e53b8918b26bb6d21742",
+        "e7baa344167c731b330a",
+        "ea51bb727c17506d23ca",
+        "f08fb4cec616098b1e6e",
+        "f09d3a9bf6f3cd860396",
+        "f6205ef49fd91c4de4c3",
+        "f798aceec682c2ff3321",
+        "f8916f0d18f881f79411",
+        "f8a3318a1d9bf4285895",
+        "fd01b930fede122d3587",
+        "fee2e35a40a00ba7767e",
+        "ff63ada2ba889bc40d57"
+      ]
+    },
+    "decision": {
+      "status": "complete",
+      "n": 90,
+      "attempted": 90,
+      "successful": 89,
+      "failed_or_uncertain": 1,
+      "missing": 0,
+      "component_correct": 69,
+      "fault_correct": 28,
+      "joint_correct": 23,
+      "component_accuracy": 0.7666666666666667,
+      "fault_accuracy": 0.3111111111111111,
+      "joint_accuracy": 0.25555555555555554,
+      "joint_ci95": [
+        0.16666666666666666,
+        0.34444444444444444
+      ],
+      "latency_ms_p50": 1019.7531669982709,
+      "latency_ms_p95": 2313.2292500115,
       "test_ids": [
         "0110e33a80c41422e452",
         "047c491d4cb98ed055b9",

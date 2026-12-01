@@ -89,7 +89,9 @@ def parser():
     rca_fit.add_argument("--output", type=Path, required=True)
     rca_fit.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     rca_fit.add_argument("--offline", action="store_true")
-    rca_api = sub.add_parser("rca-api", help="Plan GPT/Jev calls; dry-run unless --execute")
+    rca_api = sub.add_parser(
+        "rca-api", help="Plan GPT/Jev/Decision calls; dry-run unless --execute"
+    )
     rca_api.add_argument("--data", type=Path, required=True)
     rca_api.add_argument("--output", type=Path, required=True)
     rca_api.add_argument("--execute", action="store_true")
@@ -97,9 +99,10 @@ def parser():
     rca_api.add_argument("--max-requests", type=int, default=0)
     rca_api.add_argument("--openai-key-file", type=Path)
     rca_api.add_argument("--jev-key-file", type=Path)
-    rca_api.add_argument("--providers", choices=["both", "gpt", "jev"], default="both")
+    rca_api.add_argument("--providers", choices=["both", "gpt", "jev", "decision"], default="both")
     rca_api.add_argument("--azure-endpoint", help="Azure resource URL; Microsoft Entra, no API key")
     rca_api.add_argument("--gpt-model", help="OpenAI model ID, or Azure deployment name")
+    rca_api.add_argument("--decision-model", help="Azure native Decision deployment name")
     rca_api.add_argument(
         "--reasoning-effort", choices=["omit", "none", "low", "medium", "high", "xhigh", "max"]
     )
@@ -122,6 +125,7 @@ def parser():
     rca_eval.add_argument(
         "--gpt-api", type=Path, help="Use a separate GPT run (e.g. Azure), never mix model cohorts"
     )
+    rca_eval.add_argument("--decision-api", type=Path, help="Separate Azure Decision run")
     rca_eval.add_argument("--output", type=Path, required=True)
     for name in ("predict", "serve"):
         command = sub.add_parser(name)
@@ -215,11 +219,14 @@ def run(args):
         case "rca-api":
             from .rca_api import execute, plan
 
+            if (args.providers == "decision") != bool(args.decision_model):
+                raise ValueError("Use --providers decision with --decision-model together")
             metadata = plan(
                 args.data,
                 args.output,
                 azure_endpoint=args.azure_endpoint,
                 gpt_model=args.gpt_model,
+                decision_model=args.decision_model,
                 reasoning_effort=args.reasoning_effort,
                 max_output_tokens=args.max_output_tokens,
             )
@@ -238,7 +245,14 @@ def run(args):
         case "rca-evaluate":
             from .rca_report import evaluate
 
-            report = evaluate(args.data, args.modeling, args.api, args.output, gpt_api=args.gpt_api)
+            report = evaluate(
+                args.data,
+                args.modeling,
+                args.api,
+                args.output,
+                gpt_api=args.gpt_api,
+                decision_api=args.decision_api,
+            )
             return {"report": str(args.output / "report.html"), "metrics": report["metrics"]}
         case "rca-azure-job":
             from .azure import rca_training_job
