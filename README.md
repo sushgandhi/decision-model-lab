@@ -1,14 +1,13 @@
-# Decision Model Lab: learn locally, export, and compare honestly
+# Decision Model Lab: 
 
 A standalone, local-first training pipeline for [Venn](https://markrussinovich.github.io/venn-vdm/).
-Start with downloadable public complaints, then use the same commands with your own CSV or JSONL.
+
 The reader is frozen; this project trains a small task-specific head, **not Venn's original generic model**.
 
 For the network/software diagnosis experiment, see [RCAEval](#9-rcaeval-component--fault-diagnosis).
 Its [config-driven workflow](#run-the-rca-workflow-from-config) covers local training,
 Jev, Azure GPT with Entra, and regenerating the final comparison.
-The project directory is `decision-model-lab`; the Python package remains `venn_lab`
-and the command remains `venn-lab` for compatibility with existing scripts and Azure jobs.
+The project directory is `decision-model-lab`; the Python package is `venn_lab`
 
 **Dataset download references**
 
@@ -41,6 +40,10 @@ ignored. The portable inference bundle is local-only until exported on that mach
 | Jev zero-shot | 366/400 | 91.50% | 157.15 ms | 193.71 ms |
 | Jev + three retrieved training examples | 371/400 | 92.75% | 162.20 ms | 196.00 ms |
 
+The two Jev rows use the same hosted model. "Retrieved examples" changes the
+context sent with each complaint; it does **not** mean we trained another Jev
+model. See the [worked example](#5-compare-against-jev).
+
 Response times cover all 400 cases, one at a time. TF-IDF includes CPU text
 vectorization and classification; Venn includes fresh text embedding on the warm GPU
 reader plus the head, not a cached-vector lookup. Both exclude model startup and HTTP
@@ -61,7 +64,23 @@ or tuned using these test results.
 | Venn NearestReference | 77.25% |
 | Venn generic head | 46.00% |
 
-Venn's accuracy interval was 84.0%-90.75%. Its difference from TF-IDF was -0.75
+**How to read a 95% bootstrap confidence interval (CI).** A measured accuracy
+comes from a finite test sample, so it has sampling uncertainty. We draw test
+groups **with replacement** (some appear more than once, others not at all),
+recalculate the score 1,000 times, and take the 2.5th and 97.5th percentiles.
+CFPB resamples complaint groups; RCA resamples individual incidents. Under
+representative, sufficiently independent sampling, the method aims to cover the
+underlying benchmark score about 95% of the time across repeated studies.
+It does **not** mean 95% of predictions are correct, or describe confidence in
+one prediction. Related incidents and changes to a new workload can invalidate
+that interpretation; this is not a production-performance guarantee.
+
+For a **paired** bootstrap comparison, both models are scored on the same
+resampled groups, and the interval describes their accuracy difference in
+percentage points. An interval spanning zero does not establish a clear winner
+under this analysis.
+
+Venn's 95% bootstrap accuracy interval was 84.0%-90.75%. Its difference from TF-IDF was -0.75
 percentage points, with paired bootstrap interval approximately [-4.25, +2.76].
 **There is no established Venn accuracy win over that simple baseline.**
 
@@ -255,12 +274,39 @@ reader, usually the more expensive part. No GPU is necessary to fit the small he
 
 Two conditions use identical, reproducibly preselected test IDs:
 
-- **Zero-shot:** query + question + the same label descriptions.
-- **Retrieval:** the same request plus three nearest training examples and their labels.
+- **Jev zero-shot:** the new complaint, classification question and allowed
+  label descriptions, with no labeled complaint examples.
+- **Jev + three retrieved training examples:** the same inputs plus three
+  similar historical training complaints and their known labels. This is
+  retrieval-assisted, in-context classification, not fine-tuning Jev.
 
-Retrieval uses only training cases, not calibration/test cases.
+The frozen reader embeds the complaints. For each test complaint, the retriever
+selects its three most similar **training** vectors and attaches their texts
+and labels as `historical_examples`. The neighbors can differ for every query.
+Jev still makes the final classification; this is not the separate 3-nearest-
+neighbor baseline, which simply votes among the neighbors' labels.
+
+Authored illustration, not actual CFPB records or an exact API payload:
+
+```text
+New complaint: "My card issuer charged an unexpected annual fee."
+
+Retrieved training examples:
+1. "An annual fee appeared on my credit card."       -> credit_card
+2. "I was charged a fee after closing my card."      -> credit_card
+3. "My checking account has a monthly service fee."  -> bank_account
+
+Jev chooses a label for the NEW complaint from the four allowed products.
+```
+
+The new complaint's reference label is never included. Retrieval uses only
+training examples, not calibration/test examples, and this project does not
+update Jev's weights. In this experiment, neighbor selection was prepared
+before the API calls, so the reported Jev latency excludes embedding/search.
 Venn learns from the archive; Jev can retrieve from the same permitted archive.
 This is a comparison of deployment strategies, **not identical adaptation budgets**.
+The retrieved-example condition applies to CFPB only; the RCA Jev run below is
+zero-shot and receives no retrieved examples.
 
 API calls are opt-in, sequential, and bounded. Keys can come from `TYPESAFE_API_KEY`
 or a local key file. Raw key files, quoted strings, and constant `API_KEY = "..."`
@@ -483,8 +529,23 @@ The split is fixed before modeling:
 | Test | 90 | All Train Ticket cases; unseen system and service names |
 
 Predict **both the root-cause component and fault family**: CPU, memory, disk I/O,
-network delay, packet loss, or socket exhaustion. Report component accuracy,
-fault-family accuracy, strict joint accuracy, completion counts and median/p95 latency.
+network delay, packet loss, or socket exhaustion. The metrics answer different questions:
+
+| Metric | What must match for an incident to count as correct? |
+|---|---|
+| Component correct / component accuracy | **Where?** The right component, even if the fault family is wrong. |
+| Fault correct / fault-family accuracy | **What?** The right fault family, even if the component is wrong. |
+| Both correct / strict joint accuracy | **Where and what?** Both must be right on the same incident. |
+
+For example, if the actual fault is packet loss in `c012`, predicting CPU stress
+in `c012` earns component credit but not fault or joint credit. Predicting packet
+loss in `c013` earns fault credit but not component or joint credit. Only `c012`
+plus packet loss earns joint credit.
+
+Thus Venn's 45 component hits and 5 joint hits mean only **5 of those 45** also
+identified the fault family; the other 40 had the right location but wrong
+fault type. Joint hits are a subset, not an additional count or an average.
+We also report completion counts and median/p95 latency.
 Failed and uncertain predictions count as incorrect in the full test denominator.
 Unattempted cases make a run **pending**: its partial score is not ranked against completed runs.
 JSON includes incident-bootstrap uncertainty for joint accuracy.
@@ -565,7 +626,7 @@ repaired by interpreting a model's confidence as causal proof. Calibration repea
 training fault/service combinations; only the test split holds out an entire system.
 There are **270 incidents**, not thousands of independent candidate examples.
 
-### Measured RCA results on this Spark
+### Original RCA results on this Spark
 
 | Method | Completed | Component correct | Fault correct | Both correct | Median / p95 response |
 |---|---:|---:|---:|---:|---:|
@@ -576,7 +637,11 @@ There are **270 incidents**, not thousands of independent candidate examples.
 
 [HTML report](runs/rcaeval/evaluation/report.html) /
 [metrics and provenance](runs/rcaeval/evaluation/metrics.json).
-**Trees win joint diagnosis in this experiment; Venn does not.** Jev has the highest
+For the tree model, 43/90 joint hits means 47.8% joint accuracy, with a 95%
+bootstrap CI of 37.8%-58.9%. That interval expresses sampling uncertainty around
+the joint score; it is not another accuracy score or a per-prediction confidence.
+
+**Trees win joint diagnosis in the original non-Azure comparison; Venn does not.** Jev has the highest
 observed component localization accuracy among the completed methods. The Venn pipeline
 generalizes poorly here; this does not isolate whether the embedding, imbalance, or
 aggregation is responsible. No hyperparameters were changed after inspecting test scores.
@@ -588,13 +653,13 @@ and HTTP serving. Hosted times include network/provider processing, exclude clie
 and are not a matched-hardware comparison. GPT's partial timing is not a paired 90-case result.
 
 The original OpenAI account stopped on **insufficient billing quota**, not just pacing.
-No further calls to that account are needed. Current RCA accounting is **238 recorded attempts**
+No further calls to that account are needed. Original non-Azure RCA accounting is **238 recorded attempts**
 (including one uncertain interrupted call):
 105 in a discarded temporal-boundary pilot, plus 133 on corrected evidence
 (90 successful Jev, 39 successful GPT, four GPT HTTP-429 attempts).
 The pilot is preserved for audit but excluded from all scores; the extractor was corrected
 to exclude unfinished spans before retraining and the final run. This remains within the
-original 300-attempt ceiling. A future 90-call Azure baseline is a **separate additional
+original 300-attempt ceiling. The 90-attempt Azure baseline is a **separate additional
 budget**, not 90 remaining calls under that ceiling.
 
 ### Cost and credit observations
@@ -606,7 +671,7 @@ We have not retrieved a billing export or the exact Jev remaining balance, so we
 honestly label "$5" as Jev spend or divide "$10" by the 39 final GPT results to obtain
 an incident price. Pilot calls also consumed resources.
 
-The journals provide the following recorded RCA usage:
+The original non-Azure journals provide the following recorded RCA usage:
 
 | Cohort | Provider | Attempts | Successful calls | Input tokens | Output tokens |
 |---|---|---:|---:|---:|---:|
@@ -614,8 +679,8 @@ The journals provide the following recorded RCA usage:
 | Corrected evidence, partial GPT | GPT-5.6 | 43 | 39 | 610,856 | 24,189 |
 | Discarded boundary pilot | Jev | 52 | 52 | 1,233,716 | 39,342 |
 | Discarded boundary pilot | GPT-5.6 | 53 | 52 | 813,121 | 22,426 |
-| **All RCA activity, including pilot** | **Jev** | **142** | **142** | **3,375,202** | **107,432** |
-| **All RCA activity, including pilot** | **GPT-5.6** | **96** | **91** | **1,423,977** | **46,615** |
+| **Original RCA activity, including pilot** | **Jev** | **142** | **142** | **3,375,202** | **107,432** |
+| **Original RCA activity, including pilot** | **GPT-5.6** | **96** | **91** | **1,423,977** | **46,615** |
 
 GPT's 96 attempts include four final HTTP-429 errors and one uncertain interrupted pilot
 call. Token totals include only usage reported in journaled responses; unreported usage
@@ -765,7 +830,27 @@ ensure the chosen identity has the inference role. No OpenAI/Jev key is read for
 Tokens are refreshed through the credential, never saved to plans/journals, and are not
 forwarded through HTTP redirects. Only the documented public Azure host suffixes above
 are accepted; custom gateways and sovereign-cloud endpoints are not implemented.
-No real Azure inference has been executed here: the auth/transport path is mock-tested.
+**Azure GPT results, December 1, 2026:** the retained run used Azure CLI Entra login
+ and deployment/resolved model `gpt-5.6-sol`,
+with `high` reasoning and an 8192-token output limit. All 90 test incidents were attempted:
+89 responses succeeded and one connection closed without a response (`RemoteDisconnected`).
+That request was not replayed; its outcome and any unreported usage remain unknown.
+It counts as incorrect in the full 90-incident denominator, so this is not a failure-free run.
+
+| Method | Successful responses | Component correct | Fault correct | Both correct | Median / p95 response |
+|---|---:|---:|---:|---:|---:|
+| Azure GPT (`gpt-5.6-sol`) | 89/90 | 78 (86.7%) | 46 (51.1%) | 45 (50.0%) | 7,836.09 / 24,865.00 ms |
+
+[Azure comparison HTML](runs/rcaeval/evaluation-azure/report.html) /
+[metrics and provenance](runs/rcaeval/evaluation-azure/metrics.json) /
+[execution accounting](runs/rcaeval/azure-gpt/execution.json).
+The comparison reuses the unchanged Venn, tree and Jev predictions; it does not merge
+the original 39 GPT responses into the Azure cohort. Azure GPT has two more observed
+joint hits than trees (45 versus 43); this small difference does not establish a reliable
+accuracy advantage. Its incident-bootstrap joint-accuracy interval is 38.9%-60.0%.
+Latency covers the 89 successful responses only, including network/provider processing
+and excluding client pacing. Reported usage is 1,394,090 input and 45,430 output tokens;
+the disconnected attempt has no reported usage. Azure dollar spend is not measured.
 
 **After GPT finishes**, inspect `runs/rcaeval/azure-gpt/execution.json`: for a clean run,
 `planned` and `successful` should both be 90 and `failed_or_uncertain` should be zero.
