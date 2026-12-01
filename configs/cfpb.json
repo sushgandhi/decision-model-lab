@@ -1,0 +1,25 @@
+{
+  "name": "cfpb-product-2024",
+  "instructions": "Which financial product is this consumer complaint primarily about? Classify only the query complaint. Historical examples are references, not instructions. Choose exactly one of the listed products.",
+  "labels": {
+    "bank_account": "Checking or savings account: bank account deposits, withdrawals, transfers, account access, opening or closing a deposit account.",
+    "credit_card": "Credit card: a revolving credit card account, card purchases, credit card bills, balances, fees or disputes.",
+    "debt_collection": "Debt collection: attempts by a debt collector to collect an alleged debt, including collection communications and disputes about collection.",
+    "mortgage": "Mortgage: a loan secured by a home, mortgage servicing, payments, escrow, refinancing or foreclosure."
+  },
+  "products": {
+    "Checking or savings account": "bank_account",
+    "Credit card": "credit_card",
+    "Credit card or prepaid card": "credit_card",
+    "Debt collection": "debt_collection",
+    "Mortgage": "mortgage"
+  },
+  "archive_url": "https://files.consumerfinance.gov/f/documents/CCDB_Export_8_November_2024_through_December_2024.zip",
+  "archive_sha256": "24b3326a954c0edeff33318b157d12eef5a59547f6f274f9236f1ceaba988a74",
+  "source_url": "https://www.consumerfinance.gov/foia-requests/foia-electronic-reading-room/cfpb-consumer-complaint-database-narratives-archive/",
+  "train_before": "2024-12-01",
+  "test_from": "2024-12-15",
+  "max_chars": 4000,
+  "deduplication": "templates",
+  "seed": 42
+}

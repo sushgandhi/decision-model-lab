@@ -1,0 +1,36 @@
+{
+  "prepare": {
+    "config": "configs/rcaeval.json",
+    "output": "data/rcaeval-re2"
+  },
+  "fit": {
+    "data": "data/rcaeval-re2",
+    "output": "runs/rcaeval/models",
+    "device": "cuda",
+    "offline": true
+  },
+  "api": {
+    "data": "data/rcaeval-re2",
+    "output": "runs/rcaeval/api",
+    "providers": "jev",
+    "max_requests": 180,
+    "jev_key_file": null,
+    "retry_rate_limits": false,
+    "min_openai_interval": 10
+  },
+  "report": {
+    "data": "data/rcaeval-re2",
+    "modeling": "runs/rcaeval/models",
+    "api": "runs/rcaeval/api",
+    "output": "runs/rcaeval/evaluation"
+  },
+  "azure-job": {
+    "data": "data/rcaeval-re2",
+    "compute": "YOUR_EXISTING_CLUSTER",
+    "gpu": true,
+    "output": "runs/rcaeval/azure-gpu.json",
+    "subscription": "YOUR_SUBSCRIPTION",
+    "resource_group": "YOUR_RESOURCE_GROUP",
+    "workspace": "YOUR_WORKSPACE"
+  }
+}

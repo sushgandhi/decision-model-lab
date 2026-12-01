@@ -1,0 +1,11 @@
+venn-vdm @ git+https://github.com/markrussinovich/venn-vdm.git@f10c2c91bafb763283d7ceee6bc5c3e2e1f7dcc3
+numpy>=2,<3
+pyarrow==22.0.0
+scikit-learn>=1.6,<2
+sentence-transformers==6.3.0
+transformers==5.24.1
+pillow>=10,<14
+soundfile>=0.13,<1
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+azureml-inference-server-http>=1.5,<2

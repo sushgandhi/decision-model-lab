@@ -1,0 +1,11 @@
+{
+  "name": "my-private-routing",
+  "instructions": "Which team owns this request? Follow the supplied label definitions.",
+  "labels": {
+    "access": "Login, password, identity verification, and permission requests.",
+    "billing": "Invoices, charges, payment disputes, and refunds."
+  },
+  "max_chars": 4000,
+  "deduplication": "exact",
+  "seed": 42
+}

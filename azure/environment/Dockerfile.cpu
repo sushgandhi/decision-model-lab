@@ -1,0 +1,9 @@
+FROM python:3.12.12-slim-bookworm
+
+RUN apt-get update && apt-get install -y --no-install-recommends git curl libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+RUN python -m pip install --no-cache-dir torch==2.10.0 torchvision==0.25.0 \
+    --index-url https://download.pytorch.org/whl/cpu
+COPY requirements.txt /tmp/requirements.txt
+RUN python -m pip install --no-cache-dir -r /tmp/requirements.txt
+ENV TOKENIZERS_PARALLELISM=false

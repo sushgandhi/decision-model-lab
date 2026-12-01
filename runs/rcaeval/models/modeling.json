@@ -1,0 +1,37 @@
+{
+  "prepared_sha256": "5f8c41a2cefcc3b0564f627f67cf1cabf111da28cf1dc08a3723205b46549484",
+  "test_cases": 90,
+  "venn_fit_seconds": 4.578687908997381,
+  "trees": {
+    "prepared_sha256": "5f8c41a2cefcc3b0564f627f67cf1cabf111da28cf1dc08a3723205b46549484",
+    "fit_seconds": 1.1454601850018662,
+    "parameters": {
+      "categorical_features": "from_dtype",
+      "class_weight": "balanced",
+      "early_stopping": false,
+      "interaction_cst": null,
+      "l2_regularization": 0.0,
+      "learning_rate": 0.1,
+      "loss": "log_loss",
+      "max_bins": 255,
+      "max_depth": null,
+      "max_features": 1.0,
+      "max_iter": 100,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 10,
+      "monotonic_cst": null,
+      "n_iter_no_change": 10,
+      "random_state": 42,
+      "scoring": "loss",
+      "tol": 1e-07,
+      "validation_fraction": 0.1,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "sha256": "44845f75493ee051fd03a1456ebf79d0b0ec0b5be9b330643a278d7a33283f60"
+  },
+  "reader_load_seconds": 1.1511332709997077,
+  "device": "cuda",
+  "selection_rule": "Largest fault-class probability over all candidate components; not_root excluded.",
+  "timing": "From prepared numeric/text evidence: trees CPU predict; Venn fresh warm-reader embeddings + all candidate heads. Raw telemetry preparation, startup and HTTP excluded."
+}

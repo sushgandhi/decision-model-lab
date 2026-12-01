@@ -1,0 +1,15 @@
+{
+  "planned": 800,
+  "attempted_including_uncertain": 800,
+  "successful": 800,
+  "failed_or_uncertain": 0,
+  "max_requests_total": 800,
+  "usage": {
+    "input_tokens": 1009347,
+    "output_tokens": 41983
+  },
+  "resolved_models": [
+    "jev-1.14.0"
+  ],
+  "pricing": "Not estimated. Check provider billing; errors/timeouts may also incur charges."
+}

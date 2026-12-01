@@ -1,0 +1,20 @@
+{
+  "http_status": 429,
+  "recognized_phrases": [
+    "insufficient_quota",
+    "quota",
+    "billing",
+    "credits"
+  ],
+  "headers": {},
+  "top_level_fields": [
+    "error"
+  ],
+  "error_fields": [
+    "code",
+    "message",
+    "param",
+    "type"
+  ],
+  "standard_error_code": null
+}

@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "venn-lab"
+version = "0.1.0"
+description = "Local-first Venn training, evaluation, and explicit public-data Jev comparisons"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "venn-vdm @ git+https://github.com/markrussinovich/venn-vdm.git@f10c2c91bafb763283d7ceee6bc5c3e2e1f7dcc3",
+  "torch==2.10.0",
+  "torchvision==0.25.0",
+  "pillow>=10,<14",
+  "soundfile>=0.13,<1",
+  "numpy>=2,<3",
+  "scikit-learn>=1.6,<2",
+  "sentence-transformers==6.3.0",
+  "transformers==5.24.1",
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "httpx>=0.28,<1"]
+azure = ["azure-ai-ml>=1.30,<2", "azure-identity>=1.20,<2"]
+rca = ["pyarrow==22.0.0"]
+
+[project.scripts]
+venn-lab = "venn_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

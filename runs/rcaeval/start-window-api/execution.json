@@ -1,0 +1,11 @@
+{
+  "attempted_including_uncertain": 105,
+  "successful": 104,
+  "failed_or_uncertain": 1,
+  "discarded": true,
+  "reason": "Boundary audit found spans finishing after the declared cutoff. Corrected the extractor before final comparison. This pilot is excluded from reported model scores.",
+  "usage": {
+    "input_tokens": 2046837,
+    "output_tokens": 61768
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "dataset": "phamquiluan/RCAEval",
+  "revision": "8b6c06a7a15bcecdbf70b611a13b789c5925dc17",
+  "suite": "RE2",
+  "test_system": "tt",
+  "calibration_repetition": 3,
+  "baseline_seconds": 300,
+  "observation_seconds": 300,
+  "seed": 42,
+  "openai_model": "gpt-5.6-sol",
+  "reasoning_effort": "high",
+  "max_output_tokens": 8192,
+  "jev_model": "jev-latest"
+}

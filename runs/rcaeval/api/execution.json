@@ -1,0 +1,37 @@
+{
+  "planned": 180,
+  "attempted_including_uncertain": 133,
+  "successful": 129,
+  "failed_or_uncertain": 1,
+  "failed_or_uncertain_attempts": 4,
+  "max_requests_total": 133,
+  "min_openai_interval_seconds": 10.0,
+  "errors": [
+    {
+      "provider": "gpt",
+      "error": "HTTP 429"
+    }
+  ],
+  "providers": {
+    "gpt": {
+      "attempted": 43,
+      "resolved_models": [
+        "gpt-5.6-sol"
+      ],
+      "usage": {
+        "input_tokens": 610856,
+        "output_tokens": 24189
+      }
+    },
+    "jev": {
+      "attempted": 90,
+      "resolved_models": [
+        "jev-1.14.0"
+      ],
+      "usage": {
+        "input_tokens": 2141486,
+        "output_tokens": 68090
+      }
+    }
+  }
+}

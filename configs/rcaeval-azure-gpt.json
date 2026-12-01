@@ -1,0 +1,21 @@
+{
+  "api": {
+    "data": "data/rcaeval-re2",
+    "output": "runs/rcaeval/azure-gpt",
+    "providers": "gpt",
+    "azure_endpoint": "https://YOUR-RESOURCE.openai.azure.com",
+    "gpt_model": "YOUR-DEPLOYMENT",
+    "reasoning_effort": "high",
+    "max_output_tokens": 8192,
+    "max_requests": 90,
+    "min_openai_interval": 10,
+    "retry_rate_limits": false
+  },
+  "report": {
+    "data": "data/rcaeval-re2",
+    "modeling": "runs/rcaeval/models",
+    "api": "runs/rcaeval/api",
+    "gpt_api": "runs/rcaeval/azure-gpt",
+    "output": "runs/rcaeval/evaluation-azure"
+  }
+}
